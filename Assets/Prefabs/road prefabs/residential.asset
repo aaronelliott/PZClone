@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc3fbc9ca6fbdef45bf36ef7dab63073, type: 3}
+  m_Name: residential
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Roads.RoadProfile
+  roadWidth: 8
+  curbWidth: 0.2
+  curbHeight: 0.15
+  sidewalkWidth: 1.8
+  roadMaterial: {fileID: 2100000, guid: e03a43b295064e0fb96da815012e72b0, type: 2}
+  curbMaterial: {fileID: 2100000, guid: 2bcacc5825634f99aca3cd0e9d8a074b, type: 2}
+  sidewalkMaterial: {fileID: 2100000, guid: 0e6de3ad2a554bc48d692295eeb58bba, type: 2}
+  textureLength: 8
