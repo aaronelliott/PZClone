@@ -45379,6 +45379,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2115600012}
   - component: {fileID: 2115600011}
+  - component: {fileID: 2115600013}
   m_Layer: 0
   m_Name: Level Setup
   m_TagString: Untagged
@@ -45401,8 +45402,9 @@ MonoBehaviour:
   agentsParent: {fileID: 0}
   playerTag: Player
   monsterPrefab: {fileID: 3289548340187417157, guid: 7a80e14e90063df46a2c530f8f7bc687, type: 3}
-  monsterCount: 0
+  monsterCount: 200
   monsterMinDistanceFromPlayer: 20
+  pathfindingIterationsPerFrame: 1000
   lotWidth: 21
   lotLength: 30
   minLotLength: 20
@@ -45452,6 +45454,26 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2115600013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2115600010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3c89db1f8ba3ee46aac13675b579522, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.AI.MonsterDebugLines
+  show: 1
+  toggleKey: 96
+  trackingColor: {r: 1, g: 0.15, b: 0.1, a: 1}
+  investigatingColor: {r: 1, g: 0.85, b: 0.1, a: 1}
+  lineWidth: 0.05
+  lineHeight: 1.2
+  fontSize: 14
+  rescanInterval: 1
 --- !u!1 &2117202701
 GameObject:
   m_ObjectHideFlags: 0

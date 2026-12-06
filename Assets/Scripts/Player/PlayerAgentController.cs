@@ -1,3 +1,4 @@
+using Game.Items;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
@@ -31,6 +32,14 @@ namespace Game.Player
         [SerializeField] private float maxSpeed = 4.5f;
         [SerializeField] private float rotationSpeedDegreesPerSecond = 720f;
 
+        [Header("Encumbrance")]
+        [Tooltip("Carrying more than the capacity of the player's own container (ContainerComponent) slows them in " +
+                 "proportion to how far over they are. This is their speed, as a fraction of normal, when carrying twice " +
+                 "their capacity.")]
+        [SerializeField, Range(0f, 1f)] private float speedAtDoubleCapacity = 0.5f;
+        [Tooltip("The slowest they get, however much they carry (fraction of normal speed).")]
+        [SerializeField, Range(0f, 1f)] private float minimumEncumberedSpeed = 0.3f;
+
         [Header("Fence Climbing")]
         [Tooltip("Tag of climbable fences: a box NavMeshObstacle on an object with this tag, or under one, is a fence " +
                  "the climb clip goes over.")]
@@ -59,6 +68,7 @@ namespace Game.Player
         private PlayerLookController lookController;
         private PlayerCombat combat;
         private PlayerStealth stealth;
+        private ContainerComponent carried;
 
         private int climbStateHash;
         private bool climbing;
@@ -79,6 +89,7 @@ namespace Game.Player
             lookController = GetComponent<PlayerLookController>();
             combat = GetComponent<PlayerCombat>();
             stealth = GetComponent<PlayerStealth>();
+            carried = GetComponent<ContainerComponent>();
 
             climbStateHash = Animator.StringToHash(climbState);
             if (animator != null && !animator.HasState(0, climbStateHash))
@@ -121,7 +132,9 @@ namespace Game.Player
 
             if (isMoving)
             {
-                float speed = maxSpeed * (stealth != null ? stealth.CurrentSpeedMultiplier : 1f);
+                float speed = maxSpeed
+                    * (stealth != null ? stealth.CurrentSpeedMultiplier : 1f)
+                    * EncumbranceSpeedMultiplier;
                 agent.Move(moveDirection * speed * Time.deltaTime);
             }
 
@@ -138,6 +151,28 @@ namespace Game.Player
             else if (isMoving)
             {
                 FaceDirection(moveDirection);
+            }
+        }
+
+        /// <summary>
+        /// 1 at or under capacity. Over it, falls in proportion to how far over (to Speed At Double Capacity at
+        /// twice the capacity), but never below Minimum Encumbered Speed.
+        /// </summary>
+        public float EncumbranceSpeedMultiplier
+        {
+            get
+            {
+                if (carried == null || carried.Container == null || carried.Container.Capacity <= 0f)
+                {
+                    return 1f;
+                }
+                float load = carried.Container.TotalEncumbrance / carried.Container.Capacity;
+                if (load <= 1f + Encumbrances.Epsilon)
+                {
+                    return 1f;
+                }
+                float multiplier = 1f - (1f - speedAtDoubleCapacity) * (load - 1f);
+                return Mathf.Max(minimumEncumberedSpeed, multiplier);
             }
         }
 

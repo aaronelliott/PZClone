@@ -769,6 +769,8 @@ GameObject:
   - component: {fileID: 8317465920148273516}
   - component: {fileID: 2758391046172849315}
   - component: {fileID: 6150839274051329517}
+  - component: {fileID: 705107294257141902}
+  - component: {fileID: 2265598671262458692}
   m_Layer: 6
   m_Name: PlayerAgent
   m_TagString: Player
@@ -834,6 +836,8 @@ MonoBehaviour:
   cameraTransform: {fileID: 0}
   maxSpeed: 4.5
   rotationSpeedDegreesPerSecond: 720
+  speedAtDoubleCapacity: 0.5
+  minimumEncumberedSpeed: 0.3
   climbableFenceTag: Fence_2m
   climbState: player_climb_2m_fence
   climbReach: 1
@@ -1139,6 +1143,43 @@ MonoBehaviour:
   angleSoftness: 50
   alwaysVisibleRadius: 1
   wallFaceAllowance: 0.35
+--- !u!114 &705107294257141902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6279526321840341836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5272ae4dc0fbd4c80d3da2a477606a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Items.ContainerComponent
+  displayName: Player
+  capacity: 15
+  limit: 1
+  startingItems: []
+  searchable: 0
+  interactionPoint: {fileID: 0}
+  interactRange: 1.5
+--- !u!114 &2265598671262458692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6279526321840341836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c80c9ecb5a168404cba560d712d5cb5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Items.UI.ContainerMenu
+  inputActions: {fileID: 0}
+  floorRadius: 1.5
+  panelOpacity: 0.85
+  warningColor: {r: 1, g: 0.55, b: 0.2, a: 1}
+  messageSeconds: 3
+  reachMargin: 0.5
 --- !u!1 &6464543953761529643
 GameObject:
   m_ObjectHideFlags: 0
@@ -1221,7 +1262,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6152675189502344672
 Transform:
   m_ObjectHideFlags: 0
