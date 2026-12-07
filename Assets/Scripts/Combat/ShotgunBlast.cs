@@ -15,6 +15,9 @@ namespace Game.Combat
     /// characters don't) is rolled against the band it's standing in, nearest first. A band
     /// can cap how many characters it hits, and a hit in a band that absorbs the blast ends
     /// the shot - e.g. a point-blank hit means nobody farther away is hit.
+    ///
+    /// The arc and bands belong to the weapon (Current, set when it's drawn), so this stays on the
+    /// player while different guns can blast differently.
     /// </summary>
     public class ShotgunBlast : MonoBehaviour
     {
@@ -37,15 +40,21 @@ namespace Game.Combat
             [Min(0)] public int knockdownDamage;
         }
 
-        [Tooltip("Full width of the blast's arc in degrees, centred on the shooter's facing.")]
-        [SerializeField, Range(1f, 180f)] private float arcAngle = 25f;
-        [Tooltip("Checked nearest first; a character is in the first band whose Max Range reaches it.")]
-        [SerializeField] private List<RangeBand> bands = new List<RangeBand>
+        /// <summary>The blast's shape and range bands. Weapons carry their own (WeaponDefinition).</summary>
+        [Serializable]
+        public class Settings
         {
-            new RangeBand { name = "Short", maxRange = 3f, hitChance = 1f, maxTargets = 1, absorbsBlast = true, knockdownChance = 1f, staggerDamage = 5, knockdownDamage = 5 },
-            new RangeBand { name = "Medium", maxRange = 7f, hitChance = 0.75f, knockdownChance = 0.75f, staggerDamage = 2, knockdownDamage = 3 },
-            new RangeBand { name = "Long", maxRange = 12f, hitChance = 0.25f, knockdownChance = 0.25f, staggerDamage = 2, knockdownDamage = 3 },
-        };
+            [Tooltip("Full width of the blast's arc in degrees, centred on the shooter's facing.")]
+            [Range(1f, 180f)] public float arcAngle = 25f;
+            [Tooltip("Checked nearest first; a character is in the first band whose Max Range reaches it.")]
+            public List<RangeBand> bands = new List<RangeBand>
+            {
+                new RangeBand { name = "Short", maxRange = 3f, hitChance = 1f, maxTargets = 1, absorbsBlast = true, knockdownChance = 1f, staggerDamage = 5, knockdownDamage = 5 },
+                new RangeBand { name = "Medium", maxRange = 7f, hitChance = 0.75f, knockdownChance = 0.75f, staggerDamage = 2, knockdownDamage = 3 },
+                new RangeBand { name = "Long", maxRange = 12f, hitChance = 0.25f, knockdownChance = 0.25f, staggerDamage = 2, knockdownDamage = 3 },
+            };
+        }
+
         [Tooltip("Sight used for the line of fire (walls block it). Defaults to the VisionSensor on this object. Without one, nothing blocks the blast.")]
         [SerializeField] private VisionSensor lineOfFire;
         [Tooltip("Point on a target that must be in the line of fire, above its pivot (m).")]
@@ -58,6 +67,15 @@ namespace Game.Combat
         private readonly Collider[] overlapBuffer = new Collider[64];
         private readonly List<HitReceiver> targets = new List<HitReceiver>();
         private readonly Dictionary<HitReceiver, float> targetDistances = new Dictionary<HitReceiver, float>();
+
+        /// <summary>
+        /// The arc and range bands of the weapon in the hands, set by whoever equips it (PlayerEquipment).
+        /// Null: FireShotgun does nothing.
+        /// </summary>
+        public Settings Current { get; set; }
+
+        private List<RangeBand> bands => Current.bands;
+        private float arcAngle => Current.arcAngle;
 
         private float MaxRange
         {
@@ -83,6 +101,12 @@ namespace Game.Combat
         // Called by an Animation Event on the shoot clip.
         public void FireShotgun()
         {
+            if (Current == null || Current.bands == null || Current.bands.Count == 0)
+            {
+                Debug.LogWarning($"{name}: FireShotgun with no blast settings (the drawn weapon has none).", this);
+                return;
+            }
+
             FindTargetsInArc();
 
             // Nearest first, so a band's Max Targets takes the closest characters.
@@ -192,6 +216,11 @@ namespace Game.Combat
 
         private void OnDrawGizmosSelected()
         {
+            if (Current == null || Current.bands == null)
+            {
+                return;
+            }
+
             // Each band's outer edge, plus the arc's sides.
             Vector3 origin = transform.position + Vector3.up * 0.1f;
             float halfAngle = arcAngle * 0.5f;

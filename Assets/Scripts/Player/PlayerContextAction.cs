@@ -55,6 +55,10 @@ namespace Game.Player
             }
         }
 
+        /// <summary>The input actions asset the context action belongs to (used by menus to find their own actions).</summary>
+        public InputActionAsset ActionAsset =>
+            contextAction != null && contextAction.action != null ? contextAction.action.actionMap?.asset : null;
+
         /// <summary>What the button would interact with right now, or null. Handy for an on-screen prompt.</summary>
         public IInteractable AvailableInteractable => Interactables.FindNearest(transform);
 

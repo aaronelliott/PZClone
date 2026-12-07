@@ -128,6 +128,7 @@ GameObject:
   - component: {fileID: 3721671903457612191}
   - component: {fileID: 7287434727872120129}
   - component: {fileID: 6402917384751029384}
+  - component: {fileID: 2211730982474952595}
   m_Layer: 6
   m_Name: MonsterAgent
   m_TagString: Untagged
@@ -188,6 +189,9 @@ MonoBehaviour:
   player: {fileID: 0}
   playerTag: Player
   playerAimHeight: 1
+  perception: 0.5
+  stealthRangeScaleAtZeroPerception: 0.4
+  stealthAngleScaleAtZeroPerception: 0.5
   wanderSpeed: 1.5
   wanderRadius: 10
   wanderPauseRange: {x: 1, y: 3}
@@ -198,9 +202,10 @@ MonoBehaviour:
   searchDuration: 8
   searchPauseRange: {x: 0.3, y: 1}
   animator: {fileID: 0}
-  fallChance: 0.25
   fallbackStaggerDuration: 0.8
   fallbackKnockdownDuration: 3.8
+  stayDownTimeRange: {x: 2, y: 5}
+  fallState: monster_fall_backwards
   knockbackDistance: 1.5
   knockbackDuration: 0.25
   attackRange: 1.6
@@ -282,10 +287,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cb53daaf5ff7cc4ea05bab4c15c5239, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.MeleeHitbox
-  hitboxShape: {fileID: 5158563119458416344}
+  boxSize: {x: 0.6, y: 0.6, z: 0.6}
+  defaultHitPoint: {fileID: 0}
+  defaultKnockdownChance: 0.25
+  defaultStaggerDamage: 0
+  defaultKnockdownDamage: 0
   hitLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+  maxTargets: 1
   logHits: 1
 --- !u!114 &6402917384751029384
 MonoBehaviour:
@@ -297,9 +307,32 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e7a2c9d1f3b4a6e8b0c5d7f9a1e3c48, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.Health
   maxHealth: 5
+--- !u!114 &2211730982474952595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3289548340187417157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5272ae4dc0fbd4c80d3da2a477606a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Items.ContainerComponent
+  displayName: Monster
+  capacity: 8
+  limit: 0
+  startingItems:
+  - item: {fileID: 11400000, guid: d8ccd436ef841244780e3bbb5d4ef215, type: 2}
+    count: 3
+  - item: {fileID: 11400000, guid: 64ad70a2787e8ca43a8ae44453c94054, type: 2}
+    count: 1
+  searchable: 0
+  interactionPoint: {fileID: 0}
+  interactRange: 1.5
 --- !u!1 &5649967890802736367
 GameObject:
   m_ObjectHideFlags: 0

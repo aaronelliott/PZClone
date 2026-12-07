@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b301d191b8877b04faa31832edaa0f02, type: 3}
+  m_Name: BagOfCement
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Items.ItemDefinition
+  itemId: 
+  displayName: Bag of Cement
+  description: Heavy.
+  icon: {fileID: 0}
+  encumbrance: 5
+  worldPrefab: {fileID: 7386340895875542589, guid: 9c0c50fd56d31484f83329f9d9370728, type: 3}

@@ -1,17 +1,18 @@
 using System;
 using System.Collections.Generic;
 using Game.Combat;
+using Game.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Game.Player
 {
     /// <summary>
-    /// All of the player's combat actions in one place: a list of weapon stances (bat,
-    /// shotgun, ...) and a list of moves (shove, bat swing, ...). Adding a new stance or
-    /// attack is a new list entry, not a new component.
+    /// All of the player's combat actions in one place. The player's own moves (the shove, used with
+    /// empty hands or not) are listed here; the drawn weapon (PlayerEquipment) adds its stance and moves
+    /// from its WeaponDefinition. Adding a weapon is a new definition, not a new component.
     ///
-    /// Stances: holding look (focus) mode with a weapon equipped raises that weapon's
+    /// Stances: holding look (focus) mode with a weapon drawn raises that weapon's
     /// stance; letting go lowers it. The stance's Animator states have Motion Time driven
     /// by its time parameter, so progress is set from code: the raise state plays forwards
     /// and holds its last frame. Lowering either plays the raise state backwards (no lower
@@ -52,8 +53,6 @@ namespace Game.Player
         {
             [Tooltip("Label for the Inspector and logs. Moves name this in their Stance field.")]
             public string name;
-            [Tooltip("Weapon that must be equipped for look mode to raise this stance.")]
-            public Weapon weapon;
             [Tooltip("Animator state played forwards while raising, and held once raised. Needs Motion Time driven by Time Parameter.")]
             public string raiseState;
             [Tooltip("Animator state played while lowering (e.g. the raise clip reversed). Leave empty to play the raise state backwards instead.")]
@@ -71,9 +70,23 @@ namespace Game.Player
             [NonSerialized] public int lowerStateHash;
             [NonSerialized] public int timeParameterHash;
             [NonSerialized] public int boolParameterHash;
+            [NonSerialized] public bool prepared;
 
             public bool HasLowerState => !string.IsNullOrEmpty(lowerState);
             public bool HasBoolParameter => !string.IsNullOrEmpty(boolParameter);
+
+            public void Prepare()
+            {
+                if (prepared)
+                {
+                    return;
+                }
+                raiseStateHash = Animator.StringToHash(raiseState);
+                lowerStateHash = HasLowerState ? Animator.StringToHash(lowerState) : raiseStateHash;
+                timeParameterHash = Animator.StringToHash(timeParameter);
+                boolParameterHash = HasBoolParameter ? Animator.StringToHash(boolParameter) : 0;
+                prepared = true;
+            }
         }
 
         [Serializable]
@@ -90,7 +103,8 @@ namespace Game.Player
             public MoveStart startsFrom;
             [Tooltip("For From Stance: the stance (by name) that must be raised. Empty = any stance.")]
             public string stance;
-            [Tooltip("Where the hitbox is placed during the move, e.g. an empty object in front of the hands or on the bat's barrel.")]
+            [Tooltip("Where the hitbox is placed during the move, e.g. an empty object in front of the hands. Leave empty " +
+                     "on a weapon definition: its hand model's WeaponHitPoint is used, else the MeleeHitbox's Default Hit Point.")]
             public Transform hitPoint;
             [Tooltip("Chance (0-1) that this move knocks a monster down rather than staggering it.")]
             [Range(0f, 1f)] public float knockdownChance = 0.25f;
@@ -107,10 +121,18 @@ namespace Game.Player
 
             [NonSerialized] public int triggerHash;
             [NonSerialized] public int stateHash;
-            [NonSerialized] public float readyTime;
+            [NonSerialized] public bool prepared;
 
-            /// <summary>True while the move's cooldown is still running.</summary>
-            public bool IsCoolingDown => Time.time < readyTime;
+            public void Prepare()
+            {
+                if (prepared)
+                {
+                    return;
+                }
+                triggerHash = Animator.StringToHash(trigger);
+                stateHash = Animator.StringToHash(state);
+                prepared = true;
+            }
         }
 
         private static readonly int IdleState = Animator.StringToHash("Idle");
@@ -125,17 +147,18 @@ namespace Game.Player
         [Tooltip("Animator playing the PlayerAgent controller. Defaults to the first Animator on this object or its children.")]
         [SerializeField] private Animator animator;
 
-        [Header("Stances")]
-        [Tooltip("One per weapon that has a stance. Look mode raises the one for the equipped weapon.")]
-        [SerializeField] private List<Stance> stances = new List<Stance>();
         [Tooltip("Raise/lower time used if a stance has no clip assigned or the clip is empty (s).")]
         [SerializeField, Min(0.01f)] private float fallbackDuration = 0.3f;
 
         [Header("Moves")]
-        [Tooltip("Checked top to bottom: the first move whose input was pressed and that can start right now plays.")]
+        [Tooltip("The player's own moves, available whatever is in the hands (e.g. the shove). Checked top to bottom, " +
+                 "then the drawn weapon's moves: the first whose input was pressed and that can start right now plays.")]
         [SerializeField] private List<Move> moves = new List<Move>();
 
         private readonly List<InputAction> subscribedActions = new List<InputAction>();
+        // When each move may be used again. Kept here, not on the Move, since weapon moves live in assets.
+        private readonly Dictionary<Move, float> readyTimes = new Dictionary<Move, float>();
+        private readonly List<Move> availableMoves = new List<Move>();
         private PlayerLookController lookController;
         private PlayerEquipment equipment;
         private PlayerAgentController agentController;
@@ -213,27 +236,71 @@ namespace Game.Player
 
             foreach (Move move in moves)
             {
-                move.triggerHash = Animator.StringToHash(move.trigger);
-                move.stateHash = Animator.StringToHash(move.state);
-            }
-
-            foreach (Stance stance in stances)
-            {
-                stance.raiseStateHash = Animator.StringToHash(stance.raiseState);
-                stance.lowerStateHash = stance.HasLowerState ? Animator.StringToHash(stance.lowerState) : stance.raiseStateHash;
-                stance.timeParameterHash = Animator.StringToHash(stance.timeParameter);
-                stance.boolParameterHash = stance.HasBoolParameter ? Animator.StringToHash(stance.boolParameter) : 0;
-
-                if (animator != null && (!animator.HasState(0, stance.raiseStateHash) || !animator.HasState(0, stance.lowerStateHash)))
-                {
-                    Debug.LogWarning($"{name}: stance '{stance.name}' names an Animator state that isn't on the base layer.", this);
-                }
+                move.Prepare();
             }
         }
 
         private void OnEnable()
         {
-            foreach (Move move in moves)
+            SubscribeInputs(moves);
+            if (equipment != null)
+            {
+                equipment.OnChanged += OnEquipmentChanged;
+                OnEquipmentChanged();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (equipment != null)
+            {
+                equipment.OnChanged -= OnEquipmentChanged;
+            }
+            foreach (InputAction action in subscribedActions)
+            {
+                action.performed -= OnMoveInput;
+                action.Disable();
+            }
+            subscribedActions.Clear();
+            EndMove();
+        }
+
+        /// <summary>The drawn weapon, or null with empty hands.</summary>
+        private WeaponDefinition DrawnWeapon => equipment != null ? equipment.DrawnWeapon : null;
+
+        // A newly drawn weapon may use inputs the player's own moves don't: listen to those too.
+        private void OnEquipmentChanged()
+        {
+            WeaponDefinition weapon = DrawnWeapon;
+            if (weapon == null)
+            {
+                return;
+            }
+
+            foreach (Move move in weapon.Moves)
+            {
+                move.Prepare();
+            }
+            SubscribeInputs(weapon.Moves);
+
+            Stance stance = weapon.Stance;
+            if (stance != null)
+            {
+                stance.Prepare();
+                if (animator != null && (!animator.HasState(0, stance.raiseStateHash) || !animator.HasState(0, stance.lowerStateHash)))
+                {
+                    Debug.LogWarning($"{name}: {weapon.name}'s stance '{stance.name}' names an Animator state that isn't on the base layer.", this);
+                }
+            }
+        }
+
+        private void SubscribeInputs(IEnumerable<Move> list)
+        {
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+            foreach (Move move in list)
             {
                 InputAction action = move.input != null ? move.input.action : null;
                 if (action == null || subscribedActions.Contains(action))
@@ -246,15 +313,17 @@ namespace Game.Player
             }
         }
 
-        private void OnDisable()
+        // The player's own moves, then the drawn weapon's.
+        private List<Move> AvailableMoves()
         {
-            foreach (InputAction action in subscribedActions)
+            availableMoves.Clear();
+            availableMoves.AddRange(moves);
+            WeaponDefinition weapon = DrawnWeapon;
+            if (weapon != null)
             {
-                action.performed -= OnMoveInput;
-                action.Disable();
+                availableMoves.AddRange(weapon.Moves);
             }
-            subscribedActions.Clear();
-            EndMove();
+            return availableMoves;
         }
 
         private void OnMoveInput(InputAction.CallbackContext ctx)
@@ -264,7 +333,7 @@ namespace Game.Player
                 return;
             }
 
-            foreach (Move move in moves)
+            foreach (Move move in AvailableMoves())
             {
                 if (move.input != null && move.input.action == ctx.action && CanStart(move))
                 {
@@ -274,9 +343,12 @@ namespace Game.Player
             }
         }
 
+        /// <summary>True while the move's cooldown is still running.</summary>
+        public bool IsCoolingDown(Move move) => readyTimes.TryGetValue(move, out float ready) && Time.time < ready;
+
         private bool CanStart(Move move)
         {
-            if (move.IsCoolingDown)
+            if (IsCoolingDown(move))
             {
                 return false;
             }
@@ -301,7 +373,9 @@ namespace Game.Player
         {
             if (hitbox != null)
             {
-                hitbox.BeginAttack(move.hitPoint, move.knockdownChance, move.staggerDamage, move.knockdownDamage);
+                // The move's own hit point; failing that the drawn weapon's (null = the hitbox's default).
+                Transform hitPoint = move.hitPoint != null ? move.hitPoint : equipment != null ? equipment.DrawnHitPoint : null;
+                hitbox.BeginAttack(hitPoint, move.knockdownChance, move.staggerDamage, move.knockdownDamage);
             }
             if (move.requiresDownedTarget)
             {
@@ -357,7 +431,7 @@ namespace Game.Player
             FinishTarget();
             if (activeMove != null)
             {
-                activeMove.readyTime = Time.time + activeMove.cooldown;
+                readyTimes[activeMove] = Time.time + activeMove.cooldown;
             }
             activeMove = null;
             movementLocked = false;
@@ -379,7 +453,7 @@ namespace Game.Player
             bool looking = lookController != null && lookController.IsLooking
                 && (activeMove == null || activeMove.startsFrom != MoveStart.FromIdle) // let an Idle move finish first
                 && (agentController == null || !agentController.IsClimbing);           // no raising a weapon mid-climb
-            Stance wanted = looking && equipment != null ? StanceFor(equipment.CurrentWeapon) : null;
+            Stance wanted = looking && DrawnWeapon != null ? DrawnWeapon.Stance : null;
 
             if (activeStance == null)
             {
@@ -391,7 +465,8 @@ namespace Game.Player
                 stanceTime = 0f;
             }
 
-            // Weapons can't be switched while a stance is up, so wanted is either the active stance or none.
+            // Weapons can't be switched while a stance is up, so wanted is either the active stance or none
+            // (or, if the weapon left the hands while lowering, none: it finishes lowering).
             bool raising = wanted == activeStance;
 
             // Hold the stance pose through a stance move (it plays its own states); if look mode was let go
@@ -432,18 +507,6 @@ namespace Game.Player
             {
                 animator.Play(state, 0, 0f); // Motion Time sets the pose; the start time here doesn't matter
             }
-        }
-
-        private Stance StanceFor(Weapon weapon)
-        {
-            foreach (Stance stance in stances)
-            {
-                if (stance.weapon == weapon)
-                {
-                    return stance;
-                }
-            }
-            return null;
         }
 
         private float ClipDuration(AnimationClip clip)

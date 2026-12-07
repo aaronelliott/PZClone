@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c3e9a51d2f84b6c9e0a1f3b5d7c9e21, type: 3}
+  m_Name: Shotgun
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Items.WeaponDefinition
+  itemId: 
+  displayName: Shotgun
+  description: A pump-action shotgun.
+  icon: {fileID: 0}
+  encumbrance: 3
+  worldPrefab: {fileID: 6677624468986260557, guid: 5a64134ff13b2704b95d1ee8383b719c, type: 3}
+  handModel: {fileID: 4247935872312855456, guid: 9b56adf88d22bc441a1bad9dbedb8817, type: 3}
+  attachment: 2
+  attachPosition: {x: 0.5000019, y: 0.62500006, z: 0.25}
+  attachRotation: {x: 359.36615, y: 250.40356, z: 182.40921}
+  attachScale: {x: 1, y: 1, z: 1}
+  stance:
+    name: Shotgun
+    raiseState: shotgun_aim
+    lowerState: shotgun_aim_rev
+    timeParameter: ShotgunAimTime
+    boolParameter: 
+    raiseClip: {fileID: 7400000, guid: 299e7ba05857fce438d5698bf7667558, type: 2}
+    lowerClip: {fileID: 7400000, guid: 08275909396d09f45bcffb7e940c794a, type: 2}
+  moves:
+  - name: Shotgun Shoot
+    input: {fileID: 8540869231716740436, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    trigger: ShotgunShoot
+    state: shotgun_shoot
+    startsFrom: 1
+    stance: Shotgun
+    hitPoint: {fileID: 0}
+    knockdownChance: 0.75
+    staggerDamage: 0
+    knockdownDamage: 0
+    cooldown: 1
+    requiresDownedTarget: 0
+    downedTargetRange: 1.5
+  firesBlast: 1
+  blast:
+    arcAngle: 25
+    bands:
+    - name: Short
+      maxRange: 3
+      hitChance: 1
+      maxTargets: 1
+      absorbsBlast: 1
+      knockdownChance: 1
+      staggerDamage: 5
+      knockdownDamage: 5
+    - name: Medium
+      maxRange: 7
+      hitChance: 0.75
+      maxTargets: 0
+      absorbsBlast: 0
+      knockdownChance: 0.75
+      staggerDamage: 2
+      knockdownDamage: 3
+    - name: Long
+      maxRange: 12
+      hitChance: 0.25
+      maxTargets: 0
+      absorbsBlast: 0
+      knockdownChance: 0.25
+      staggerDamage: 2
+      knockdownDamage: 3

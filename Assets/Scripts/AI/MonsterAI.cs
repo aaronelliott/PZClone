@@ -1,4 +1,5 @@
 using Game.Combat;
+using Game.Items;
 using Game.Player;
 using Game.Vision;
 using UnityEngine;
@@ -12,8 +13,10 @@ namespace Game.AI
     /// Monster behaviour driven by its VisionSensor (cones, peripheral vision,
     /// and close-range all-round awareness switched on only while chasing).
     /// Wander (default): roams to random NavMesh points, pausing between them.
-    /// Chase: runs at the player for as long as it can see them.
-    /// Search: on losing sight, goes to the last known position, then pokes around
+    /// Chase: runs at the player. Once after them it no longer needs the cones: any clear line
+    /// to them within pursuitRange keeps it on them, and it gives up only after loseSightGrace
+    /// seconds without one (heading for where it last saw them meanwhile).
+    /// Search: on losing the player, goes to the last known position, then pokes around
     /// random nearby points; gives up and goes back to wandering after searchDuration.
     /// Stagger: when hit, stops dead, is knocked back and plays the stagger animation,
     /// then searches from where the attacker was (or chases straight away if it can see them).
@@ -64,6 +67,16 @@ namespace Game.AI
         [Header("Chase")]
         [SerializeField] private float chaseSpeed = 4f;
         [SerializeField, Min(0.05f)] private float chaseRepathInterval = 0.2f;
+        [Tooltip("While chasing, a new path is only asked for once the player is this far from the end of the current " +
+                 "one (m). Keeps the pathfinding queue short with many monsters.")]
+        [SerializeField, Min(0f)] private float chaseRepathDistance = 0.5f;
+        [Tooltip("Once it is after the player, it keeps track of them while there is a clear line to them within this " +
+                 "distance, whichever way it is facing (m). Spotting the player in the first place still needs the " +
+                 "vision cones. Scaled down like the cones against a stealthy player.")]
+        [SerializeField, Min(0f)] private float pursuitRange = 25f;
+        [Tooltip("How long it keeps chasing after losing that line (s), heading for where it last saw the player, " +
+                 "before it gives up and searches.")]
+        [SerializeField, Min(0f)] private float loseSightGrace = 1.5f;
 
         [Header("Search")]
         [SerializeField] private float searchSpeed = 2.5f;
@@ -107,8 +120,16 @@ namespace Game.AI
         private RevealWhenSeen reveal;
         private HitReceiver hitReceiver;
         private Health health;
+        private ContainerComponent carried; // optional: what it carries, searchable once it's dead
         private PlayerStealth playerStealth;
+        // Wander and search points closer than this (after being cut short at an obstacle) are retried (m).
+        private const float MinWanderStep = 1f;
+        // While chasing a player it has no complete path to, it asks for a new path this often at most (s).
+        private const float UnreachableRepathInterval = 2f;
+
         private Vector3 lastKnownPlayerPosition;
+        private float lastTrackedPlayerTime = float.NegativeInfinity;
+        private bool trackingPlayer; // this frame: sees the player, or (while after them) has a clear line to them
         private float nextChaseRepathTime;
         private float pauseUntil;
         private bool isPaused;
@@ -128,6 +149,24 @@ namespace Game.AI
         public MonsterState CurrentState { get; private set; }
         public event System.Action<MonsterState> OnStateChanged;
 
+        /// <summary>The player it watches for (may be null).</summary>
+        public Transform Player => player;
+
+        /// <summary>
+        /// True while it knows where the player is right now: it sees them, or, while after them, has a clear
+        /// line to them within pursuit range.
+        /// </summary>
+        public bool IsTrackingPlayer => trackingPlayer && CurrentState != MonsterState.Dead;
+
+        /// <summary>
+        /// Where it is going to look for the player after losing them: the point it is walking to while searching
+        /// (or chasing during the lose-sight grace), else the last known position.
+        /// </summary>
+        public Vector3 InvestigationPoint => agent != null && agent.hasPath ? agent.destination : lastKnownPlayerPosition;
+
+        /// <summary>True while its NavMeshAgent is waiting for a path to be worked out (it may stand still meanwhile).</summary>
+        public bool IsWaitingForPath => agent != null && agent.pathPending;
+
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
@@ -145,6 +184,11 @@ namespace Game.AI
                 hitReceiver = gameObject.AddComponent<HitReceiver>();
             }
             health = GetComponent<Health>();
+            carried = GetComponent<ContainerComponent>();
+            if (carried != null)
+            {
+                carried.Searchable = false; // a live monster can't be searched
+            }
             fallStateHash = Animator.StringToHash(fallState);
 
             // Hits are ignored from fellow monsters, while on the ground and once dead. An ignored hit
@@ -228,29 +272,37 @@ namespace Game.AI
         {
             if (CurrentState == MonsterState.Dead)
             {
+                trackingPlayer = false;
                 ApplyKnockback(); // finish the push from the killing blow, then lie still
                 return;
             }
 
             UpdateVisionForStealth();
             bool canSeePlayer = vision.CanSee(player, playerAimHeight);
-            if (canSeePlayer)
+            if (canSeePlayer && (CurrentState == MonsterState.Wander || CurrentState == MonsterState.Search))
+            {
+                EnterState(MonsterState.Chase);
+            }
+
+            // Once after the player, it doesn't need the cones: any clear line within pursuit range keeps it on them,
+            // and losing that line only ends the chase after a grace period.
+            bool afterPlayer = CurrentState == MonsterState.Chase || CurrentState == MonsterState.Attack || IsReactingToHit;
+            trackingPlayer = canSeePlayer || (afterPlayer && IsWithinPursuitRange() && vision.HasLineOfSightTo(player, playerAimHeight));
+            if (trackingPlayer)
             {
                 lastKnownPlayerPosition = player.position;
-                if (CurrentState == MonsterState.Wander || CurrentState == MonsterState.Search)
-                {
-                    EnterState(MonsterState.Chase);
-                }
+                lastTrackedPlayerTime = Time.time;
             }
+            bool pursuing = trackingPlayer || (afterPlayer && Time.time - lastTrackedPlayerTime <= loseSightGrace);
 
             switch (CurrentState)
             {
                 case MonsterState.Wander: UpdateWander(); break;
-                case MonsterState.Chase: UpdateChase(canSeePlayer); break;
+                case MonsterState.Chase: UpdateChase(pursuing); break;
                 case MonsterState.Search: UpdateSearch(); break;
-                case MonsterState.Stagger: UpdateHitReaction(canSeePlayer); break;
-                case MonsterState.Knockdown: UpdateKnockdown(canSeePlayer); break;
-                case MonsterState.Attack: UpdateAttack(canSeePlayer); break;
+                case MonsterState.Stagger: UpdateHitReaction(pursuing); break;
+                case MonsterState.Knockdown: UpdateKnockdown(pursuing); break;
+                case MonsterState.Attack: UpdateAttack(pursuing); break;
             }
         }
 
@@ -329,6 +381,7 @@ namespace Game.AI
 
                 case MonsterState.Chase:
                     agent.speed = chaseSpeed;
+                    // Path straight away, unless it still has one to the player (e.g. after an attack it has none).
                     nextChaseRepathTime = 0f;
                     break;
 
@@ -375,6 +428,10 @@ namespace Game.AI
                     // Killed while already lying down (a finishing blow): no need to fall again.
                     agent.ResetPath();
                     agent.velocity = Vector3.zero;
+                    if (carried != null)
+                    {
+                        carried.Searchable = true;
+                    }
                     if (animator != null)
                     {
                         animator.SetBool(DeadParam, true);
@@ -397,9 +454,15 @@ namespace Game.AI
             }
         }
 
-        private void UpdateChase(bool canSeePlayer)
+        private bool IsWithinPursuitRange()
         {
-            if (!canSeePlayer)
+            float range = pursuitRange * vision.RangeScale;
+            return (player.position - transform.position).sqrMagnitude <= range * range;
+        }
+
+        private void UpdateChase(bool pursuing)
+        {
+            if (!pursuing)
             {
                 EnterState(MonsterState.Search);
                 return;
@@ -426,14 +489,27 @@ namespace Game.AI
                 }
             }
 
-            if (Time.time >= nextChaseRepathTime)
+            // Lost sight of them for a moment: head for where they were last seen.
+            Vector3 target = trackingPlayer ? player.position : lastKnownPlayerPosition;
+
+            // With many monsters, path requests queue up. Asking again while one is still being worked out
+            // throws that one away, so a monster that keeps asking never gets a path and stands still.
+            // Wait for the answer, and only ask when the target has actually moved away from the path's end.
+            if (Time.time >= nextChaseRepathTime && !agent.pathPending)
             {
-                nextChaseRepathTime = Time.time + chaseRepathInterval;
-                agent.SetDestination(player.position);
+                // A path that can't reach the player (it's somewhere this monster can't get to) took a search of the
+                // whole NavMesh to work out; don't repeat that five times a second.
+                bool reachable = !agent.hasPath || agent.pathStatus == NavMeshPathStatus.PathComplete;
+                nextChaseRepathTime = Time.time + (reachable ? chaseRepathInterval : UnreachableRepathInterval);
+                bool targetMoved = !agent.hasPath || (agent.destination - target).sqrMagnitude > chaseRepathDistance * chaseRepathDistance;
+                if (targetMoved)
+                {
+                    agent.SetDestination(target);
+                }
             }
         }
 
-        private void UpdateAttack(bool canSeePlayer)
+        private void UpdateAttack(bool pursuing)
         {
             if (!IsActionAnimationFinished())
             {
@@ -441,7 +517,7 @@ namespace Game.AI
             }
 
             nextAttackTime = Time.time + attackCooldown;
-            EnterState(canSeePlayer ? MonsterState.Chase : MonsterState.Search);
+            EnterState(pursuing ? MonsterState.Chase : MonsterState.Search);
         }
 
         private void UpdateSearch()
@@ -468,7 +544,7 @@ namespace Game.AI
             }
         }
 
-        private void UpdateHitReaction(bool canSeePlayer)
+        private void UpdateHitReaction(bool pursuing)
         {
             ApplyKnockback();
 
@@ -477,10 +553,10 @@ namespace Game.AI
                 return;
             }
 
-            EnterState(canSeePlayer ? MonsterState.Chase : MonsterState.Search);
+            EnterState(pursuing ? MonsterState.Chase : MonsterState.Search);
         }
 
-        private void UpdateKnockdown(bool canSeePlayer)
+        private void UpdateKnockdown(bool pursuing)
         {
             if (stayingDown)
             {
@@ -512,7 +588,7 @@ namespace Game.AI
                 return;
             }
 
-            UpdateHitReaction(canSeePlayer);
+            UpdateHitReaction(pursuing);
         }
 
         private bool HasLanded()
@@ -624,11 +700,29 @@ namespace Game.AI
                 Vector2 offset = Random.insideUnitCircle * radius;
                 Vector3 candidate = center + new Vector3(offset.x, 0f, offset.y);
 
-                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, agent.areaMask))
+                if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, agent.areaMask))
                 {
-                    agent.SetDestination(hit.position);
-                    return;
+                    continue;
                 }
+
+                // Only go as far as it can walk in a straight line from where it stands. A random point can be
+                // somewhere it can't reach at all (a closed house, a roof, behind a fence), and working out that
+                // there is no path searches the whole NavMesh - with many monsters that floods the pathfinding
+                // queue and they all stand waiting. A point in a straight walkable line is always reachable and
+                // takes almost no pathfinding.
+                Vector3 destination = hit.position;
+                if (NavMesh.Raycast(agent.nextPosition, destination, out NavMeshHit blocked, agent.areaMask))
+                {
+                    destination = blocked.position;
+                }
+
+                if ((destination - agent.nextPosition).sqrMagnitude < MinWanderStep * MinWanderStep)
+                {
+                    continue; // blocked almost at once: try another direction
+                }
+
+                agent.SetDestination(destination);
+                return;
             }
         }
 

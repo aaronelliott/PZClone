@@ -49,6 +49,10 @@ namespace Game.Level
         [SerializeField, Min(0)] private int monsterCount = 10;
         [Tooltip("No random monster spawns closer than this to the player's start (m).")]
         [SerializeField, Min(0f)] private float monsterMinDistanceFromPlayer = 20f;
+        [Tooltip("How much pathfinding Unity does each frame (NavMesh.pathfindingIterationsPerFrame; Unity's default is " +
+                 "100). With many monsters, path requests queue up and monsters stand waiting; higher clears the " +
+                 "queue faster at some CPU cost.")]
+        [SerializeField, Min(100)] private int pathfindingIterationsPerFrame = 1000;
 
         // ---------- map generation (read by RoadNetwork, Rebuild Map and the Tools > Roads menu) ----------
 
@@ -278,6 +282,8 @@ namespace Game.Level
 
         private void Start()
         {
+            NavMesh.pathfindingIterationsPerFrame = pathfindingIterationsPerFrame;
+
             SpawnMarker[] markers = FindObjectsByType<SpawnMarker>(FindObjectsInactive.Exclude);
             SpawnMarker[] playerMarkers = markers.Where(m => m.IsPlayer).ToArray();
             if (playerMarkers.Length == 0)

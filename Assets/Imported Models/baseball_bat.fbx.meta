@@ -3,7 +3,17 @@ guid: fcf2023efc667854ba2dbd90284e5990
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: baseballbat_tape
+    second: {fileID: 2100000, guid: c4cf211840a38e04ba17cf29f7fca1a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: baseballbat_wood
+    second: {fileID: 2100000, guid: 9471c916fe8da8b4b9df08fa78872bd8, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
