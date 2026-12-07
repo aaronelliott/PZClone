@@ -20,6 +20,9 @@ namespace Game.EditorTools
     ///   - Monster prefabs (those with MonsterAI) get a container with a couple of items, searchable once dead.
     ///   - The open scene gets a Kitchen cabinet and a Box, each with a low capacity and some starting items, and a
     ///     Plank on the ground, next to the player's spawn marker (or the Scene view's centre if there isn't one).
+    ///   - Weapons: hand-model and ground prefabs for the Baseball bat and Shotgun definitions, built from the FBX
+    ///     files in Assets/Imported Models (only filled in where a definition has none). The bat goes on the ground
+    ///     next to the player's spawn and the shotgun into the Box's starting items.
     /// </summary>
     public static class ItemTestContentTool
     {
@@ -50,7 +53,13 @@ namespace Game.EditorTools
                 SetUpMonster(prefab, nails, plank, log);
             }
 
+            WeaponDefinition bat = EnsureWeapon("BaseballBat", "Baseball bat", "Assets/Imported Models/baseball_bat.fbx",
+                Quaternion.identity, Vector3.one, log);
+            WeaponDefinition shotgun = EnsureWeapon("Shotgun", "Shotgun", "Assets/Imported Models/shotgun.fbx",
+                new Quaternion(-0.0000000858979f, -0.458725f, -1.4738207e-14f, 0.88857824f), Vector3.one * 1.55f, log);
+
             SetUpScene(nails, plank, cement, log);
+            SetUpWeaponsInScene(bat, shotgun, log);
 
             AssetDatabase.SaveAssets();
             string summary = log.Count > 0 ? string.Join("\n", log) : "Everything was already set up.";
@@ -108,6 +117,127 @@ namespace Game.EditorTools
             Object.DestroyImmediate(root);
             log.Add($"Created placeholder {path}");
             return prefab;
+        }
+
+        // ---------------------------------------------------------------- weapons
+
+        // The weapon definition (a bare one, with a warning, if it is missing) with its hand model and ground prefab
+        // filled in from the FBX where empty. modelRotation and modelScale place the FBX inside the hand model, the
+        // way it sat in the player prefab before weapons became items.
+        private static WeaponDefinition EnsureWeapon(string assetName, string displayName, string modelPath,
+            Quaternion modelRotation, Vector3 modelScale, List<string> log)
+        {
+            string path = $"{ItemsFolder}/{assetName}.asset";
+            var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+                AssetDatabase.CreateAsset(weapon, path);
+                var so = new SerializedObject(weapon);
+                so.FindProperty("displayName").stringValue = displayName;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Debug.LogWarning($"ItemTestContentTool: {path} was missing; created a bare one. Fill in its stance, " +
+                                 "moves and attachment before using it.", weapon);
+                log.Add($"Created a bare weapon {path} (needs its stance, moves and attachment)");
+            }
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null)
+            {
+                log.Add($"No model at {modelPath}; {displayName} has no prefabs.");
+                return weapon;
+            }
+
+            var serialized = new SerializedObject(weapon);
+            SerializedProperty hand = serialized.FindProperty("handModel");
+            if (hand.objectReferenceValue == null)
+            {
+                hand.objectReferenceValue = EnsureHandModel(assetName, model, modelRotation, modelScale, log);
+            }
+            SerializedProperty world = serialized.FindProperty("worldPrefab");
+            if (world.objectReferenceValue == null)
+            {
+                world.objectReferenceValue = EnsureWeaponGroundPrefab(assetName, model, modelRotation, modelScale, log);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return weapon;
+        }
+
+        // An empty root (what PlayerEquipment attaches) holding the FBX.
+        private static GameObject EnsureHandModel(string assetName, GameObject model, Quaternion rotation, Vector3 scale,
+            List<string> log)
+        {
+            string path = $"{PrefabsFolder}/{assetName}_Hand.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var root = new GameObject(assetName);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = rotation;
+            instance.transform.localScale = scale;
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            log.Add($"Created hand model {path}");
+            return prefab;
+        }
+
+        // The FBX lying flat (longest side horizontal), resting on y = 0 and centred, with a box collider around it.
+        private static GameObject EnsureWeaponGroundPrefab(string assetName, GameObject model, Quaternion rotation,
+            Vector3 scale, List<string> log)
+        {
+            string path = $"{PrefabsFolder}/{assetName}_Ground.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var root = new GameObject(assetName);
+            var pivot = new GameObject("Model");
+            pivot.transform.SetParent(root.transform, false);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, pivot.transform);
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = rotation;
+            instance.transform.localScale = scale;
+
+            Bounds bounds = RendererBounds(root);
+            if (bounds.size.y > bounds.size.x && bounds.size.y > bounds.size.z)
+            {
+                pivot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f) * pivot.transform.localRotation;
+                bounds = RendererBounds(root);
+            }
+            pivot.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            bounds = RendererBounds(root);
+
+            var collider = root.AddComponent<BoxCollider>();
+            collider.center = bounds.center;
+            collider.size = bounds.size;
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            log.Add($"Created ground prefab {path}");
+            return prefab;
+        }
+
+        // World bounds of every renderer under root (root sits at the origin, so these are its local bounds too).
+        private static Bounds RendererBounds(GameObject root)
+        {
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0)
+            {
+                return new Bounds(root.transform.position, Vector3.one * 0.1f);
+            }
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+            return bounds;
         }
 
         // ---------------------------------------------------------------- characters
@@ -185,32 +315,7 @@ namespace Game.EditorTools
                 return;
             }
 
-            Transform anchor = null;
-            foreach (SpawnMarker marker in Object.FindObjectsByType<SpawnMarker>(FindObjectsInactive.Exclude))
-            {
-                if (marker.IsPlayer)
-                {
-                    anchor = marker.transform;
-                    break;
-                }
-            }
-
-            Vector3 origin;
-            Vector3 right;
-            Vector3 forward;
-            if (anchor != null)
-            {
-                origin = anchor.position;
-                right = anchor.right;
-                forward = anchor.forward;
-            }
-            else
-            {
-                SceneView sceneView = SceneView.lastActiveSceneView;
-                origin = sceneView != null ? sceneView.pivot : Vector3.zero;
-                right = Vector3.right;
-                forward = Vector3.forward;
-            }
+            bool atSpawn = GetSceneAnchor(out Vector3 origin, out Vector3 right, out Vector3 forward);
 
             var parent = new GameObject("Test Containers");
             Undo.RegisterCreatedObjectUndo(parent, "Item test content");
@@ -231,7 +336,95 @@ namespace Game.EditorTools
 
             EditorSceneManager.MarkSceneDirty(parent.scene);
             Selection.activeGameObject = parent;
-            log.Add($"Added a Kitchen cabinet, a Box and a loose Plank to the scene near {(anchor != null ? "the player's spawn" : "the Scene view's centre")}. Save the scene to keep them.");
+            log.Add($"Added a Kitchen cabinet, a Box and a loose Plank to the scene near {(atSpawn ? "the player's spawn" : "the Scene view's centre")}. Save the scene to keep them.");
+        }
+
+        // The bat on the ground beside the spawn and the shotgun in the Box. Each is skipped if already there.
+        private static void SetUpWeaponsInScene(WeaponDefinition bat, WeaponDefinition shotgun, List<string> log)
+        {
+            if (bat != null && bat.WorldPrefab != null && !SceneHasGroundItem(bat))
+            {
+                bool atSpawn = GetSceneAnchor(out Vector3 origin, out Vector3 right, out Vector3 forward);
+                var loose = (GameObject)PrefabUtility.InstantiatePrefab(bat.WorldPrefab);
+                loose.name = "Loose Baseball Bat";
+                loose.transform.position = Grounded(origin + forward * 1.2f + right * 1f);
+                loose.transform.rotation = Quaternion.LookRotation(right, Vector3.up);
+                var ground = loose.AddComponent<GroundItem>();
+                var groundSo = new SerializedObject(ground);
+                groundSo.FindProperty("item").objectReferenceValue = bat;
+                groundSo.ApplyModifiedPropertiesWithoutUndo();
+                Undo.RegisterCreatedObjectUndo(loose, "Item test content");
+                EditorSceneManager.MarkSceneDirty(loose.scene);
+                log.Add($"Put a Baseball bat on the ground near {(atSpawn ? "the player's spawn" : "the Scene view's centre")}. Save the scene to keep it.");
+            }
+
+            if (shotgun == null)
+            {
+                return;
+            }
+            ContainerComponent box = null;
+            foreach (ContainerComponent container in Object.FindObjectsByType<ContainerComponent>(FindObjectsInactive.Include))
+            {
+                if (container.gameObject.scene.IsValid() && container.DisplayName == "Box")
+                {
+                    box = container;
+                    break;
+                }
+            }
+            if (box == null)
+            {
+                log.Add("No container called Box in the open scene; the Shotgun wasn't placed.");
+                return;
+            }
+
+            var so = new SerializedObject(box);
+            SerializedProperty list = so.FindProperty("startingItems");
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).FindPropertyRelative("item").objectReferenceValue == shotgun)
+                {
+                    return;
+                }
+            }
+            list.arraySize++;
+            SerializedProperty entry = list.GetArrayElementAtIndex(list.arraySize - 1);
+            entry.FindPropertyRelative("item").objectReferenceValue = shotgun;
+            entry.FindPropertyRelative("count").intValue = 1;
+            so.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(box.gameObject.scene);
+            log.Add($"Added a Shotgun to {box.name}'s starting items. Save the scene to keep it.");
+        }
+
+        private static bool SceneHasGroundItem(ItemDefinition definition)
+        {
+            foreach (GroundItem ground in Object.FindObjectsByType<GroundItem>(FindObjectsInactive.Include))
+            {
+                if (new SerializedObject(ground).FindProperty("item").objectReferenceValue == definition)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // The player's spawn marker if there is one (returns true), else the Scene view's centre.
+        private static bool GetSceneAnchor(out Vector3 origin, out Vector3 right, out Vector3 forward)
+        {
+            foreach (SpawnMarker marker in Object.FindObjectsByType<SpawnMarker>(FindObjectsInactive.Exclude))
+            {
+                if (marker.IsPlayer)
+                {
+                    origin = marker.transform.position;
+                    right = marker.transform.right;
+                    forward = marker.transform.forward;
+                    return true;
+                }
+            }
+            SceneView sceneView = SceneView.lastActiveSceneView;
+            origin = sceneView != null ? sceneView.pivot : Vector3.zero;
+            right = Vector3.right;
+            forward = Vector3.forward;
+            return false;
         }
 
         private static void CreateContainer(Transform parent, string objectName, string displayName, float capacity,

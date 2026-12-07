@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c3e9a51d2f84b6c9e0a1f3b5d7c9e21, type: 3}
+  m_Name: BaseballBat
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Items.WeaponDefinition
+  itemId: 
+  displayName: Baseball bat
+  description: A wooden baseball bat, taped at the grip.
+  icon: {fileID: 0}
+  encumbrance: 2
+  worldPrefab: {fileID: 3955033445619114234, guid: bc0dc16d746dd2548b97a4d1fc5b929c, type: 3}
+  handModel: {fileID: 1578234857514476329, guid: eeb62d63145b6e74d9f73b330462b305, type: 3}
+  attachment: 0
+  attachPosition: {x: 0, y: 0, z: 0}
+  attachRotation: {x: 44.52457, y: -153.70808, z: -138.59628}
+  attachScale: {x: 1, y: 1, z: 1}
+  stance:
+    name: Bat
+    raiseState: BatStance
+    lowerState: 
+    timeParameter: StanceTime
+    boolParameter: BatStance
+    raiseClip: {fileID: 7400000, guid: 65f257d66d341384db9ff89db02bd612, type: 2}
+    lowerClip: {fileID: 0}
+  moves:
+  - name: Bat Ground Attack
+    input: {fileID: 8540869231716740436, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    trigger: BatGround
+    state: player_bat_ground
+    startsFrom: 1
+    stance: Bat
+    hitPoint: {fileID: 0}
+    knockdownChance: 0
+    staggerDamage: 0
+    knockdownDamage: 0
+    cooldown: 0
+    requiresDownedTarget: 1
+    downedTargetRange: 1.5
+  - name: Bat Swing
+    input: {fileID: 8540869231716740436, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    trigger: BatSwing
+    state: player_bat_swing
+    startsFrom: 1
+    stance: Bat
+    hitPoint: {fileID: 0}
+    knockdownChance: 0.75
+    staggerDamage: 2
+    knockdownDamage: 3
+    cooldown: 0
+    requiresDownedTarget: 0
+    downedTargetRange: 1.5
+  firesBlast: 0
+  blast:
+    arcAngle: 25
+    bands: []

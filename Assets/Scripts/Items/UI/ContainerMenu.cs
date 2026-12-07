@@ -19,8 +19,9 @@ namespace Game.Items.UI
     /// containers nearby.
     ///
     /// The game keeps running. While open, the Player action map is off (no moving or fighting) and the UI map
-    /// is on: stick / d-pad move through rows and between panels, A moves one item, X the whole row, LB / RB
-    /// switch tabs, B or the Inventory button close it. It also closes when the player is hit, or when the
+    /// is on: stick / d-pad up and down move through rows, the left stick's left / right switches panels, A moves
+    /// one item, X the whole row, d-pad left / right (keyboard 1 / 2) put the selected weapon in the West / East
+    /// quick slot (PlayerEquipment), LB / RB switch tabs, B or the Inventory button close it. It also closes when the player is hit, or when the
     /// searched container is out of reach or gone. Every move goes through Inventory.TryTransfer.
     /// </summary>
     [RequireComponent(typeof(ContainerComponent))]
@@ -58,6 +59,7 @@ namespace Game.Items.UI
         public static bool IsAnyOpen { get; private set; }
 
         private ContainerComponent own;
+        private PlayerEquipment equipment;
         private HitReceiver hitReceiver;
         private FloorContainer floor;
         private ContainerMenuView view;
@@ -67,6 +69,8 @@ namespace Game.Items.UI
         private InputAction closeAction;
         private InputAction cancelAction;
         private InputAction moveAllAction;
+        private InputAction assignWestAction;
+        private InputAction assignEastAction;
         private InputAction previousTabAction;
         private InputAction nextTabAction;
         private readonly List<InputAction> suspendedPlayerActions = new List<InputAction>();
@@ -90,6 +94,7 @@ namespace Game.Items.UI
         private void Awake()
         {
             own = GetComponent<ContainerComponent>();
+            equipment = GetComponent<PlayerEquipment>();
             hitReceiver = GetComponent<HitReceiver>();
             floor = new FloorContainer(transform, floorRadius);
 
@@ -109,6 +114,8 @@ namespace Game.Items.UI
             closeAction = inputActions.FindAction("UI/Inventory");
             cancelAction = inputActions.FindAction("UI/Cancel");
             moveAllAction = inputActions.FindAction("UI/MoveAll");
+            assignWestAction = inputActions.FindAction("UI/AssignWest");
+            assignEastAction = inputActions.FindAction("UI/AssignEast");
             previousTabAction = inputActions.FindAction("UI/PreviousTab");
             nextTabAction = inputActions.FindAction("UI/NextTab");
 
@@ -195,6 +202,10 @@ namespace Game.Items.UI
             openedFrame = Time.frameCount;
 
             own.Container.OnChanged += MarkDirty;
+            if (equipment != null)
+            {
+                equipment.OnChanged += MarkDirty;
+            }
             view.PanelOpacity = panelOpacity;
             view.ClearMessage();
             view.Visible = true;
@@ -217,6 +228,10 @@ namespace Game.Items.UI
             IsAnyOpen = false;
 
             own.Container.OnChanged -= MarkDirty;
+            if (equipment != null)
+            {
+                equipment.OnChanged -= MarkDirty;
+            }
             if (shownRight != null)
             {
                 shownRight.OnChanged -= MarkDirty;
@@ -430,6 +445,14 @@ namespace Game.Items.UI
                     MoveRow(side, index, all: true);
                 }
             }
+            else if (WasPressed(assignWestAction))
+            {
+                AssignSelected(QuickSlot.West);
+            }
+            else if (WasPressed(assignEastAction))
+            {
+                AssignSelected(QuickSlot.East);
+            }
 
             KeepSelection();
         }
@@ -451,6 +474,34 @@ namespace Game.Items.UI
                 return;
             }
             MoveRow(side, index, all: false);
+        }
+
+        // Puts the selected row's item in a quick slot. Only items the player carries, and only weapons.
+        private void AssignSelected(QuickSlot slot)
+        {
+            if (equipment == null || !view.TryGetSelection(out MenuSide side, out int index))
+            {
+                return;
+            }
+            List<List<ItemInstance>> groups = side == MenuSide.Left ? leftGroups : rightGroups;
+            if (index < 0 || index >= groups.Count)
+            {
+                return;
+            }
+
+            ItemInstance item = groups[index][0];
+            if (side == MenuSide.Right)
+            {
+                view.ShowMessage(PlayerEquipment.IsEquippable(item) ? $"Take {item.DisplayName} first" : $"Can't equip {item.DisplayName}",
+                    messageSeconds);
+                return;
+            }
+            if (!equipment.Assign(item, slot, out string message) && !string.IsNullOrEmpty(message))
+            {
+                view.ShowMessage(message, messageSeconds);
+            }
+            Redraw();
+            view.Select(side, index);
         }
 
         /// <summary>Moves one item (or the whole row) of the group at index to the other panel.</summary>
@@ -509,13 +560,13 @@ namespace Game.Items.UI
         private void Redraw()
         {
             dirty = false;
-            Group(own.Container, leftGroups);
-            Group(shownRight, rightGroups);
+            Group(own.Container, leftGroups, equipment);
+            Group(shownRight, rightGroups, null);
 
             view.ShowPanel(MenuSide.Left, own.Container.Name, own.Container.EncumbranceText, own.Container.IsOverCapacity,
-                Rows(leftGroups));
+                Rows(leftGroups, equipment));
             view.ShowPanel(MenuSide.Right, shownRight.Name, shownRight.EncumbranceText, shownRight.IsOverCapacity,
-                Rows(rightGroups));
+                Rows(rightGroups, null));
 
             var names = new List<string>(tabs.Count);
             foreach (Tab tab in tabs)
@@ -525,13 +576,16 @@ namespace Game.Items.UI
             view.ShowTabs(names, currentTab);
         }
 
-        // Identical items share one row, in the order they first appear.
-        private static void Group(ItemContainer container, List<List<ItemInstance>> groups)
+        // Identical items share one row, in the order they first appear. A slotted item is always its own row,
+        // so it's clear which one is assigned.
+        private static void Group(ItemContainer container, List<List<ItemInstance>> groups, PlayerEquipment slots)
         {
             groups.Clear();
             foreach (ItemInstance item in container.Items)
             {
-                List<ItemInstance> group = groups.Find(g => g[0].GroupsWith(item));
+                bool slotted = slots != null && slots.SlotOf(item) != QuickSlot.None;
+                List<ItemInstance> group = slotted ? null : groups.Find(g => g[0].GroupsWith(item)
+                    && (slots == null || slots.SlotOf(g[0]) == QuickSlot.None));
                 if (group == null)
                 {
                     group = new List<ItemInstance>();
@@ -541,7 +595,7 @@ namespace Game.Items.UI
             }
         }
 
-        private static List<MenuRow> Rows(List<List<ItemInstance>> groups)
+        private static List<MenuRow> Rows(List<List<ItemInstance>> groups, PlayerEquipment slots)
         {
             var rows = new List<MenuRow>(groups.Count);
             foreach (List<ItemInstance> group in groups)
@@ -552,9 +606,11 @@ namespace Game.Items.UI
                 {
                     total += item.Encumbrance;
                 }
+                QuickSlot slot = slots != null ? slots.SlotOf(first) : QuickSlot.None;
+                string suffix = slot == QuickSlot.West ? " [W]" : slot == QuickSlot.East ? " [E]" : "";
                 rows.Add(new MenuRow
                 {
-                    label = group.Count > 1 ? $"{first.DisplayName} ×{group.Count}" : first.DisplayName,
+                    label = (group.Count > 1 ? $"{first.DisplayName} ×{group.Count}" : first.DisplayName) + suffix,
                     encumbrance = Encumbrances.Format(total),
                     icon = first.Definition.Icon,
                 });

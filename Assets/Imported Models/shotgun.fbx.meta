@@ -3,7 +3,17 @@ guid: f6564bc4650d39146abbbf38cde27f6e
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shotgun_barrel_metal
+    second: {fileID: 2100000, guid: 3d178cbf063a62d4a907479da5c976ba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shotgun_stock_wood
+    second: {fileID: 2100000, guid: 3f5cde9f6ce01d74f8bf026775ea97eb, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

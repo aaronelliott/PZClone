@@ -282,7 +282,7 @@ namespace Game.Items.UI
 
             hints = CreateText("Hints", transform, FontSize - 4, TextAnchor.MiddleCenter, DimTextColor);
             Place(hints.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 72f), new Vector2(1400f, 30f));
-            hints.text = "A  Move one        X  Move all        LB / RB  Tabs        B  Close";
+            hints.text = "A  Move one      X  Move all      D-pad left / right  Quick slot      LB / RB  Tabs      B  Close";
         }
 
         private Panel CreatePanel(string panelName, MenuSide side, float opacity)

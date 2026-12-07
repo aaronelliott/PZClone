@@ -1,65 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &924263808975087480
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3172041861145051098}
-  - component: {fileID: 2404357368125478209}
-  m_Layer: 6
-  m_Name: Baseball_bat
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3172041861145051098
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 924263808975087480}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.8008602, y: -0.278194, z: -0.24896333, w: 0.46823955}
-  m_LocalPosition: {x: 0.5, y: 0.75, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 6619876296015447286}
-  m_Father: {fileID: 3643415194687759823}
-  m_LocalEulerAnglesHint: {x: 135.475, y: 26.292007, z: 41.404007}
---- !u!1773428102 &2404357368125478209
-ParentConstraint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 924263808975087480}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Weight: 1
-  m_TranslationAtRest: {x: 0.5, y: 0.75, z: 0}
-  m_RotationAtRest: {x: 44.52456, y: -153.70808, z: -138.59628}
-  m_TranslationOffsets:
-  - {x: 0, y: 0, z: 0}
-  m_RotationOffsets:
-  - {x: 44.52457, y: -153.70808, z: -138.59628}
-  m_AffectTranslationX: 1
-  m_AffectTranslationY: 1
-  m_AffectTranslationZ: 1
-  m_AffectRotationX: 1
-  m_AffectRotationY: 1
-  m_AffectRotationZ: 1
-  m_Active: 1
-  m_IsLocked: 1
-  m_Sources:
-  - sourceTransform: {fileID: 4647022724519279337}
-    weight: 1
 --- !u!1 &1700950986467873473
 GameObject:
   m_ObjectHideFlags: 0
@@ -346,66 +286,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &3570879359735732329
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2245763674970810481}
-  - component: {fileID: 4547777230323210936}
-  m_Layer: 6
-  m_Name: Shotgun
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &2245763674970810481
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3570879359735732329}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.8168668, y: -0.02036587, z: -0.5764166, w: 0.007599839}
-  m_LocalPosition: {x: 0.5000019, y: 0.62500006, z: 0.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 7976316154582743970}
-  m_Father: {fileID: 3643415194687759823}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1773428102 &4547777230323210936
-ParentConstraint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3570879359735732329}
-  m_Enabled: 0
-  serializedVersion: 2
-  m_Weight: 1
-  m_TranslationAtRest: {x: 0.5, y: 0.625, z: 0.25}
-  m_RotationAtRest: {x: 0, y: 0, z: 0}
-  m_TranslationOffsets:
-  - {x: -0.043712616, y: -0.1465745, z: 0.23394442}
-  m_RotationOffsets:
-  - {x: 5.920403, y: -17.737402, z: 13.715064}
-  m_AffectTranslationX: 1
-  m_AffectTranslationY: 1
-  m_AffectTranslationZ: 1
-  m_AffectRotationX: 1
-  m_AffectRotationY: 1
-  m_AffectRotationZ: 1
-  m_Active: 1
-  m_IsLocked: 1
-  m_Sources:
-  - sourceTransform: {fileID: 4647022724519279337}
-    weight: 1
 --- !u!1 &3883094092592829747
 GameObject:
   m_ObjectHideFlags: 0
@@ -793,8 +673,6 @@ Transform:
   m_Children:
   - {fileID: 3080931682977958833}
   - {fileID: 2240294425280623514}
-  - {fileID: 3172041861145051098}
-  - {fileID: 2245763674970810481}
   - {fileID: 9118436914666836814}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -947,23 +825,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Player.PlayerCombat
   animator: {fileID: 7009107717751736714}
-  stances:
-  - name: Bat
-    weapon: 1
-    raiseState: BatStance
-    lowerState: 
-    timeParameter: StanceTime
-    boolParameter: BatStance
-    raiseClip: {fileID: 7400000, guid: 65f257d66d341384db9ff89db02bd612, type: 2}
-    lowerClip: {fileID: 0}
-  - name: Shotgun
-    weapon: 2
-    raiseState: shotgun_aim
-    lowerState: shotgun_aim_rev
-    timeParameter: ShotgunAimTime
-    boolParameter: 
-    raiseClip: {fileID: 7400000, guid: 299e7ba05857fce438d5698bf7667558, type: 2}
-    lowerClip: {fileID: 7400000, guid: 08275909396d09f45bcffb7e940c794a, type: 2}
   fallbackDuration: 0.3
   moves:
   - name: Shove
@@ -977,45 +838,6 @@ MonoBehaviour:
     staggerDamage: 0
     knockdownDamage: 0
     cooldown: 0
-    requiresDownedTarget: 0
-    downedTargetRange: 1.5
-  - name: Bat Ground Attack
-    input: {fileID: 8540869231716740436, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-    trigger: BatGround
-    state: player_bat_ground
-    startsFrom: 1
-    stance: Bat
-    hitPoint: {fileID: 0}
-    knockdownChance: 0
-    staggerDamage: 0
-    knockdownDamage: 0
-    cooldown: 0
-    requiresDownedTarget: 1
-    downedTargetRange: 1.5
-  - name: Bat Swing
-    input: {fileID: 8540869231716740436, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-    trigger: BatSwing
-    state: player_bat_swing
-    startsFrom: 1
-    stance: Bat
-    hitPoint: {fileID: 2504944203061751988}
-    knockdownChance: 0.75
-    staggerDamage: 2
-    knockdownDamage: 3
-    cooldown: 0
-    requiresDownedTarget: 0
-    downedTargetRange: 1.5
-  - name: Shotgun Shoot
-    input: {fileID: 8540869231716740436, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-    trigger: ShotgunShoot
-    state: shotgun_shoot
-    startsFrom: 1
-    stance: Shotgun
-    hitPoint: {fileID: 0}
-    knockdownChance: 0.75
-    staggerDamage: 0
-    knockdownDamage: 0
-    cooldown: 1
     requiresDownedTarget: 0
     downedTargetRange: 1.5
 --- !u!114 &3465714751136633498
@@ -1074,10 +896,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27c59161304ceca4ab0004cb5f9eef49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Player.PlayerEquipment
-  toggleWeaponAction: {fileID: -5486947420336170480, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  batModel: {fileID: 924263808975087480}
-  shotgunModel: {fileID: 3570879359735732329}
-  startingWeapon: 0
+  inputActions: {fileID: 0}
+  rightHand: {fileID: 4647022724519279337}
+  leftHand: {fileID: 967434014356394270}
+  showHud: 1
 --- !u!114 &2758391046172849315
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1090,32 +912,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b3f8d1a2e9c4b7f9a0d3e5c7b9f1a26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.ShotgunBlast
-  arcAngle: 25
-  bands:
-  - name: Short
-    maxRange: 3
-    hitChance: 1
-    maxTargets: 1
-    absorbsBlast: 1
-    knockdownChance: 1
-    staggerDamage: 5
-    knockdownDamage: 5
-  - name: Medium
-    maxRange: 7
-    hitChance: 0.75
-    maxTargets: 0
-    absorbsBlast: 0
-    knockdownChance: 0.75
-    staggerDamage: 2
-    knockdownDamage: 3
-  - name: Long
-    maxRange: 12
-    hitChance: 0.25
-    maxTargets: 0
-    absorbsBlast: 0
-    knockdownChance: 0.25
-    staggerDamage: 2
-    knockdownDamage: 3
   lineOfFire: {fileID: 3911155477861376319}
   targetAimHeight: 1
   targetLayers:
@@ -1372,143 +1168,3 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1001 &6653011920095470365
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3172041861145051098}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-      propertyPath: m_Name
-      value: baseball_bat
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
---- !u!4 &6619876296015447286 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 02f3cb2947976b848a5d7454f51229e1, type: 3}
-  m_PrefabInstance: {fileID: 6653011920095470365}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &7582698606723882057
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 2245763674970810481}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.55
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.55
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1.55
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.88857824
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.0000000858979
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.458725
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -1.4738207e-14
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: -54.61
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_ConstrainProportionsScale
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-      propertyPath: m_Name
-      value: shotgun
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 90d011bf0e517894d910015922ba1332, type: 3}
---- !u!4 &7976316154582743970 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 90d011bf0e517894d910015922ba1332, type: 3}
-  m_PrefabInstance: {fileID: 7582698606723882057}
-  m_PrefabAsset: {fileID: 0}

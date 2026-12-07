@@ -49,7 +49,20 @@ namespace Game.Items
         /// <summary>Raised when a container becomes searchable or stops being so (e.g. a monster dies).</summary>
         public static event Action OnSearchableContainersChanged;
 
-        public ItemContainer Container { get; private set; }
+        private ItemContainer container;
+
+        /// <summary>The items. Created (with the starting items) the first time anything asks, even before Awake.</summary>
+        public ItemContainer Container
+        {
+            get
+            {
+                if (container == null)
+                {
+                    CreateContainer();
+                }
+                return container;
+            }
+        }
 
         public string DisplayName => displayName;
 
@@ -75,8 +88,16 @@ namespace Game.Items
 
         private void Awake()
         {
+            if (container == null)
+            {
+                CreateContainer();
+            }
+        }
+
+        private void CreateContainer()
+        {
             capacity = Encumbrances.Round(capacity);
-            Container = new ItemContainer(displayName, capacity, limit);
+            container = new ItemContainer(displayName, capacity, limit);
 
             foreach (StartingItem start in startingItems)
             {
@@ -86,13 +107,13 @@ namespace Game.Items
                 }
                 for (int i = 0; i < Mathf.Max(1, start.count); i++)
                 {
-                    Container.Add(new ItemInstance(start.item));
+                    container.Add(new ItemInstance(start.item));
                 }
             }
 
-            if (Container.IsOverCapacity)
+            if (container.IsOverCapacity)
             {
-                Debug.LogWarning($"{name}: starting items ({Container.EncumbranceText}) are over capacity.", this);
+                Debug.LogWarning($"{name}: starting items ({container.EncumbranceText}) are over capacity.", this);
             }
         }
 
